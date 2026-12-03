@@ -38,6 +38,10 @@ public:
     float curvePower = 2.2f;
     bool phoneMode = false;
 
+    bool stutterEnabled = false;
+    int stutterRateIndex = 2; // 0=1/4, 1=1/8, 2=1/16, 3=1/32, 4=1/64
+    float stutterDepth = 1.0f;
+
 private:
     juce::AudioFormatManager formatManager;
     juce::AudioBuffer<float> dryBuffer;
@@ -45,6 +49,7 @@ private:
     juce::SpinLock bufferLock;
 
     double currentSampleRate = 44100.0;
+    std::atomic<double> currentBpm { 120.0 };
     std::atomic<bool> isPreviewing { false };
     std::atomic<int> playhead { 0 };
 
