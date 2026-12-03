@@ -3,7 +3,7 @@
 RevSwellAudioProcessorEditor::RevSwellAudioProcessorEditor(RevSwellAudioProcessor& p)
     : AudioProcessorEditor(&p), processor(p)
 {
-    setSize(460, 320);
+    setSize(460, 370);
 
     auto setupKnob = [this](juce::Slider& s, juce::Label& l, const juce::String& name,
                             double min, double max, double val, std::function<void(float)> onChange)
@@ -30,11 +30,41 @@ RevSwellAudioProcessorEditor::RevSwellAudioProcessorEditor(RevSwellAudioProcesso
     setupKnob(curveSlider, curveLabel, "Curve", 0.5, 4.0, processor.curvePower,
               [this](float v) { processor.curvePower = v; });
 
+    phoneToggle.setToggleState(processor.phoneMode, juce::dontSendNotification);
     phoneToggle.onClick = [this] {
         processor.phoneMode = phoneToggle.getToggleState();
         processor.renderRiser();
     };
     addAndMakeVisible(phoneToggle);
+
+    stutterToggle.setToggleState(processor.stutterEnabled, juce::dontSendNotification);
+    stutterToggle.onClick = [this] {
+        processor.stutterEnabled = stutterToggle.getToggleState();
+        processor.renderRiser();
+    };
+    addAndMakeVisible(stutterToggle);
+
+    stutterRateBox.addItemList({ "1/4", "1/8", "1/16", "1/32", "1/64" }, 1);
+    stutterRateBox.setSelectedId(processor.stutterRateIndex + 1, juce::dontSendNotification);
+    stutterRateBox.onChange = [this] {
+        processor.stutterRateIndex = juce::jmax(0, stutterRateBox.getSelectedId() - 1);
+        processor.renderRiser();
+    };
+    addAndMakeVisible(stutterRateBox);
+
+    stutterDepthLabel.setText("Depth", juce::dontSendNotification);
+    stutterDepthLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(stutterDepthLabel);
+
+    stutterDepthSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    stutterDepthSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 22);
+    stutterDepthSlider.setRange(0.0, 1.0, 0.05);
+    stutterDepthSlider.setValue(processor.stutterDepth, juce::dontSendNotification);
+    stutterDepthSlider.onValueChange = [this] {
+        processor.stutterDepth = (float)stutterDepthSlider.getValue();
+        processor.renderRiser();
+    };
+    addAndMakeVisible(stutterDepthSlider);
 
     previewBtn.onClick = [this] { processor.triggerPreview(); };
     addAndMakeVisible(previewBtn);
@@ -79,6 +109,16 @@ void RevSwellAudioProcessorEditor::resized()
     previewBtn.setBounds(btnRow.removeFromLeft(160));
     btnRow.removeFromLeft(16);
     phoneToggle.setBounds(btnRow.removeFromLeft(120));
+
+    area.removeFromTop(10);
+    auto stutterRow = area.removeFromTop(28);
+    stutterToggle.setBounds(stutterRow.removeFromLeft(88));
+    stutterRow.removeFromLeft(8);
+    stutterRateBox.setBounds(stutterRow.removeFromLeft(76));
+    stutterRow.removeFromLeft(8);
+    stutterDepthLabel.setBounds(stutterRow.removeFromLeft(46));
+    stutterRow.removeFromLeft(4);
+    stutterDepthSlider.setBounds(stutterRow);
 
     area.removeFromTop(14);
     dragPad.setBounds(area);
