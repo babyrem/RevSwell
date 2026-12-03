@@ -18,6 +18,20 @@ void RevSwellAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 {
     juce::ScopedNoDenormals noDenormals;
 
+    // Keep project BPM synced with FL Studio
+    if (auto* ph = getPlayHead())
+    {
+        if (auto pos = ph->getPosition())
+        {
+            if (auto bpmOpt = pos->getBpm())
+            {
+                double hostBpm = *bpmOpt;
+                if (hostBpm >= 40.0 && hostBpm <= 300.0)
+                    currentBpm.store(hostBpm);
+            }
+        }
+    }
+
     if (!isPreviewing.load())
         return;
 
@@ -116,6 +130,37 @@ void RevSwellAudioProcessor::renderRiser()
         {
             out.setSample(0, i, lpL.processSample(hpL.processSample(out.getSample(0, i))));
             out.setSample(1, i, lpR.processSample(hpR.processSample(out.getSample(1, i))));
+        }
+    }
+
+    // Tempo-synced stutter gate (phase-locked to the end of the riser)
+    if (stutterEnabled && stutterDepth > 0.001f)
+    {
+        static constexpr double rateBeats[5] = { 1.0, 0.5, 0.25, 0.125, 0.0625 };
+        int idx = juce::jlimit(0, 4, stutterRateIndex);
+        double bpm = juce::jlimit(40.0, 300.0, currentBpm.load());
+        double samplesPerCycle = (60.0 / bpm) * rateBeats[idx] * currentSampleRate;
+
+        if (samplesPerCycle > 16.0)
+        {
+            constexpr double edge = 0.08; // Short ramp to prevent clicks
+            for (int i = 0; i < outLen; ++i)
+            {
+                double distFromEnd = (double)(outLen - 1 - i);
+                double phase = 1.0 - (std::fmod(distFromEnd, samplesPerCycle) / samplesPerCycle);
+
+                float gate = 0.0f;
+                if (phase >= 0.5)
+                {
+                    double tOn = (phase - 0.5) / edge;
+                    double tOff = (1.0 - phase) / edge;
+                    gate = (float)juce::jlimit(0.0, 1.0, juce::jmin(tOn, tOff));
+                }
+
+                float gain = 1.0f - stutterDepth * (1.0f - gate);
+                out.setSample(0, i, out.getSample(0, i) * gain);
+                out.setSample(1, i, out.getSample(1, i) * gain);
+            }
         }
     }
 
