@@ -42,9 +42,11 @@ public:
 private:
     RevSwellAudioProcessor& processor;
 
-    juce::Slider swellSlider, roomSlider, curveSlider;
-    juce::Label swellLabel, roomLabel, curveLabel, statusLabel;
+    juce::Slider swellSlider, roomSlider, curveSlider, stutterDepthSlider;
+    juce::Label swellLabel, roomLabel, curveLabel, stutterDepthLabel, statusLabel;
     juce::ToggleButton phoneToggle { "Phone EQ" };
+    juce::ToggleButton stutterToggle { "Stutter" };
+    juce::ComboBox stutterRateBox;
     juce::TextButton previewBtn { "Preview Riser" };
     DragExportPad dragPad;
 
